@@ -1,0 +1,1 @@
+'use strict';const r=require('express').Router(),C=require('../controllers/profileController');const{uploadCourseImage,validateFileSignature}=require('../middlewares/upload');r.get('/profile',C.get);r.put('/profile',C.update);r.post('/profile/image',uploadCourseImage.single('image'),validateFileSignature,C.image);module.exports=r;

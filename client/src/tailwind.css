@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", sans-serif;
+  --color-tea-forest: #1f3d2e;
+  --color-tea-deep: #163d2a;
+  --color-tea-medium: #2e5a41;
+  --color-tea-soft: #edf5ea;
+  --color-tea-leaf: #68ae78;
+  --color-tea-orange: #f4a62a;
+  --color-tea-cream: #f7f8f6;
+  --color-tea-text: #183426;
+  --color-tea-muted: #68736c;
+  --color-tea-border: #e4e8e3;
+  --shadow-tea: 0 8px 24px rgba(20, 45, 30, 0.05);
+}
+
+@layer base {
+  html { font-family: var(--font-sans); }
+  body { @apply min-w-80 bg-tea-cream text-tea-text antialiased; }
+  button, a, input, textarea, select { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tea-orange/45; }
+}
+
+/* Semantic Tailwind primitives keep existing business-heavy JSX stable. */
+.btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-transparent px-5 text-sm font-semibold transition-colors; }
+.btn.primary { @apply border-tea-deep bg-tea-deep text-white hover:border-tea-medium hover:bg-tea-medium; }
+.btn.secondary, .btn.outline { @apply border-tea-medium bg-white text-tea-deep hover:bg-tea-soft; }
+.btn.sparkle, .btn.accent { @apply border-tea-orange bg-tea-orange text-tea-deep hover:bg-amber-500; }
+.btn.danger { @apply border-red-200 bg-red-50 text-red-800 hover:bg-red-100; }
+.btn.small { @apply min-h-9 rounded-xl px-3.5 text-xs; }
+.btn.full { @apply w-full; }
+
+.page-head { @apply mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end; }
+.page-head h1, .form-page > h1 { @apply mb-1.5 text-[clamp(28px,2.5vw,36px)] leading-tight font-bold tracking-tight text-tea-text; }
+.page-head p, .section-title p { @apply text-sm leading-6 text-tea-muted; }
+.section-title { @apply mt-10 mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end; }
+.section-title h2 { @apply text-xl font-semibold text-tea-text; }
+.eyebrow { @apply text-[11px] font-bold tracking-[.14em] text-tea-medium uppercase; }
+
+form label { @apply grid gap-2 text-sm font-medium text-tea-text; }
+input, textarea, select { @apply w-full rounded-2xl border border-tea-border bg-white px-4 py-3 text-sm text-tea-text transition-shadow placeholder:text-tea-muted/65 focus:border-tea-medium focus:ring-4 focus:ring-tea-soft focus:outline-none; }
+select { @apply min-h-12; }
+textarea { @apply leading-6; }
+
+.course-grid { @apply grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3; }
+.material-list, .student-list, .history-list { @apply grid gap-3; }
+.material-list article, .student-list article, .history-list > article { @apply rounded-[20px] border border-tea-border bg-white p-5 shadow-tea; }
+.teacher-table { @apply overflow-x-auto rounded-[20px] border border-tea-border bg-white; }
+.teacher-row { @apply min-w-[650px] border-b border-tea-border px-5 py-4 last:border-0; }
+.teacher-row.header { @apply bg-tea-soft text-xs text-tea-muted; }
+
+.modal-backdrop { @apply fixed inset-0 z-50 grid place-items-center bg-tea-deep/55 p-4 backdrop-blur-sm; }
+.modal { @apply max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-tea-border bg-white p-6 shadow-2xl; }
+.modal.wide { @apply max-w-3xl; }
+.modal-head { @apply mb-5 flex items-start justify-between gap-4 border-b border-tea-border pb-4; }
+.modal-actions { @apply mt-5 flex flex-col-reverse justify-end gap-2 sm:flex-row; }
+.close { @apply grid size-10 place-items-center rounded-xl bg-tea-cream text-xl text-tea-muted hover:bg-tea-soft; }
+.card-form { @apply mt-6 grid max-w-[850px] gap-4 rounded-3xl border border-tea-border bg-white p-6 shadow-tea; }
+
+.tabs { @apply mt-6 flex gap-5 border-b border-tea-border; }
+.tabs button { @apply min-h-11 border-b-2 border-transparent px-1 text-sm font-medium text-tea-muted; }
+.tabs button.active { @apply border-tea-orange text-tea-deep; }
+.row-actions, .button-row { @apply flex flex-wrap items-center gap-2; }
+.icon-btn { @apply grid size-9 place-items-center rounded-xl border border-tea-border bg-white text-tea-deep hover:bg-tea-soft; }
+
+.tts-rate { @apply mt-4 flex flex-wrap items-center gap-2 border-0 p-0; }
+.tts-rate legend { @apply mb-2 w-full text-xs font-medium text-tea-muted; }
+.tts-rate button { @apply min-h-10 min-w-13 rounded-xl border border-green-200 bg-white px-3 text-sm font-medium text-tea-deep; }
+.tts-rate button.active { @apply border-tea-deep bg-tea-deep text-white; }
+.text-btn { @apply inline-flex min-h-9 items-center gap-2 rounded-xl border-0 bg-tea-soft px-3 text-xs font-semibold text-tea-deep; }

@@ -1,0 +1,1 @@
+'use strict';const r=require('express').Router(),C=require('../controllers/sessionController'),t=require('../middlewares/authorizationTeacher');r.get('/courses/:courseId/sessions',C.list);r.post('/courses/:courseId/sessions',t,C.create);r.get('/sessions/:id',C.get);r.put('/sessions/:id',t,C.update);r.delete('/sessions/:id',t,C.remove);module.exports=r;

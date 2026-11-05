@@ -1,0 +1,3 @@
+'use strict';
+const { Model } = require('sequelize');
+module.exports = (sequelize, DataTypes) => { class Quiz extends Model { static associate(m) { Quiz.belongsTo(m.Course,{foreignKey:'CourseId'}); Quiz.hasMany(m.Question,{foreignKey:'QuizId',as:'Questions'}); Quiz.hasMany(m.QuizAttempt,{foreignKey:'QuizId'}); } } Quiz.init({title:{type:DataTypes.STRING,allowNull:false},description:DataTypes.TEXT,source:{type:DataTypes.STRING,allowNull:false,defaultValue:'manual',validate:{isIn:[['manual','ai']]}},CourseId:{type:DataTypes.INTEGER,allowNull:false}},{sequelize,modelName:'Quiz'}); return Quiz; };

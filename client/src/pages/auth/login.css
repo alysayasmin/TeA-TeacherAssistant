@@ -1,0 +1,106 @@
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(440px, .94fr);
+  background: #f7f7f2;
+  overflow: hidden;
+}
+
+/* Final TeA neo-brutalist auth overrides */
+.login-screen .login-hero{background:#a8d5ba;color:#171717;border-right:3px solid #171717}
+.login-screen .login-hero h1,.login-screen .login-hero p{color:#171717}
+.login-screen .login-form-side{background:#fffdf5}
+.login-screen .login-card{background:transparent;color:#171717;border:0;box-shadow:none}
+.login-screen .login-card-heading h2,.login-screen .login-card-heading p,.login-screen .login-card label{color:#171717}
+.login-screen .login-card input{border:2px solid #171717;border-radius:10px;background:#fff;color:#171717}
+.login-screen .login-card .btn.primary{background:#ff9f1c!important;color:#171717!important;border:2px solid #171717!important;box-shadow:4px 4px 0 #171717!important}
+.login-screen .auth-link a{color:#24533b}
+
+.login-hero {
+  min-height: 100vh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(34px, 4vw, 62px);
+  color: #fff;
+  background: linear-gradient(135deg, #123524 0%, #1f5738 45%, #8a702a 72%, #f4a62a 100%);
+}
+
+.login-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255,255,255,.16), transparent 24%),
+    radial-gradient(circle at 10% 92%, rgba(244,166,42,.25), transparent 30%);
+}
+
+.login-hero-logo { position: relative; z-index: 3; display: block; width: 120px; height: auto; object-fit: contain; object-position: left center; }
+.login-hero-copy { position: relative; z-index: 3; max-width: 570px; margin-top: clamp(15vh, 18vh, 185px); }
+.login-hero-copy h1 { margin: 0 0 23px; color: #fff; font-size: clamp(48px, 5.2vw, 68px); font-weight: 700; line-height: 1.04; letter-spacing: -.055em; }
+.login-hero-copy p { max-width: 490px; margin: 0; color: rgba(255,255,255,.82); font-size: 15px; line-height: 1.8; }
+.login-spark { position: absolute; z-index: 2; color: rgba(255,247,219,.65); line-height: 1; }
+.login-spark-one { right: 15%; top: 18%; font-size: 15px; }
+.login-spark-two { right: 23%; bottom: 16%; font-size: 10px; }
+
+.login-form-side { display: flex; align-items: center; justify-content: center; padding: clamp(28px, 5vw, 72px); background: #f7f7f2; }
+.login-card { width: min(100%, 450px); padding: 38px; color: #183426; background: #fff; border: 1px solid #e1e5df; border-radius: 24px; box-shadow: 0 12px 36px rgba(20,45,30,.06); }
+.login-card-logo { display: block; width: 94px; height: auto; margin: 0 0 20px; object-fit: contain; object-position: left center; }
+.login-card-heading { position: relative; margin-bottom: 27px; }
+.login-card-heading h2 { margin: 0 0 9px; color: #183426; font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -.035em; }
+.login-card-heading p { margin: 0; color: #68736c; font-size: 14px; line-height: 1.65; }
+.login-card-spark { position: absolute; right: 0; top: -10px; color: #f4a62a; font-size: 20px; }
+.login-card form { display: grid; gap: 16px; }
+.login-card label { display: grid; gap: 8px; color: #183426; font-size: 13px; font-weight: 600; }
+.login-card input { width: 100%; height: 50px; padding: 0 15px; color: #183426; background: #fff; border: 1px solid #e1e5df; border-radius: 14px; }
+.login-card input:focus { border-color: #2e5a41; outline: 0; box-shadow: 0 0 0 4px rgba(46,90,65,.12); }
+.login-card .btn.primary { height: 52px; color: #fff !important; background: #123524 !important; border-color: #123524 !important; border-radius: 14px !important; }
+.login-card .btn.primary:hover { background: #1f5738 !important; }
+.login-card .divider { margin: 5px 0; color: #8a938d; border-bottom: 1px solid #e1e5df; line-height: .1em; text-align: center; }
+.login-card .divider span { padding: 0 12px; background: #fff; font-size: 12px; }
+.login-card .google-button { display: flex; min-height: 44px; justify-content: center; }
+.login-card .auth-link { margin: 2px 0 0; color: #68736c; font-size: 13px; text-align: center; }
+.login-card .auth-link a { color: #d88312; font-weight: 700; }
+.login-card .alert { margin: 0; }
+.login-mobile-visual { display: none; }
+
+@media (max-width: 1023px) {
+  .login-screen { display: block; min-height: 100dvh; overflow: visible; background: #f7f7f2; }
+  .login-hero { display: none; }
+  .login-mobile-visual { display: block; position: relative; min-height: 41dvh; overflow: hidden; padding: 25px 22px; background: #f7f7f2; }
+  .login-mobile-logo { position: relative; z-index: 3; display: block; width: 112px; height: auto; object-fit: contain; object-position: left center; }
+  .login-mobile-spark { position: absolute; right: 20%; top: 38%; color: #f4a62a; font-size: 17px; }
+  .login-form-side { min-height: 59dvh; align-items: stretch; margin-top: -32px; padding: 0; position: relative; z-index: 5; background: transparent; }
+  .login-card { width: 100%; max-width: none; min-height: 62dvh; padding: 29px clamp(21px, 6vw, 36px) 34px; color: #fff; background: linear-gradient(155deg, #2e5a41 0%, #1f3d2e 100%); border: 0; border-radius: 34px 34px 0 0; box-shadow: 0 -12px 32px rgba(20,45,30,.16); }
+  .login-card-logo { width: 90px; margin-bottom: 18px; }
+  .login-card-heading { margin-bottom: 22px; }
+  .login-card-heading h2 { color: #fff; font-size: 27px; }
+  .login-card-heading p { color: rgba(255,255,255,.72); }
+  .login-card label { color: rgba(255,255,255,.9); }
+  .login-card input { color: #fff; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+  .login-card input::placeholder { color: rgba(255,255,255,.46); }
+  .login-card input:focus { border-color: rgba(255,255,255,.65); box-shadow: 0 0 0 4px rgba(255,255,255,.1); }
+  .login-card .btn.primary { color: #123524 !important; background: #f7f7f2 !important; border-color: #f7f7f2 !important; }
+  .login-card .divider { color: rgba(255,255,255,.6); border-bottom-color: rgba(255,255,255,.18); }
+  .login-card .divider span { background: #274d38; }
+  .login-card .auth-link { color: rgba(255,255,255,.7); }
+  .login-card .auth-link a { color: #f4a62a; }
+}
+
+@media (max-width: 430px) {
+  .login-mobile-visual { min-height: 38dvh; }
+  .login-form-side { min-height: 62dvh; }
+  .login-card { padding-top: 25px; }
+}
+
+/* Final TeA neo-brutalist auth layer */
+.login-screen .login-hero{background:#a8d5ba;color:#171717;border-right:3px solid #171717}
+.login-screen .login-hero h1,.login-screen .login-hero p{color:#171717}
+.login-screen .login-form-side{background:#fffdf5}
+.login-screen .login-card{background:transparent;color:#171717;border:0;box-shadow:none}
+.login-screen .login-card-heading h2,.login-screen .login-card-heading p,.login-screen .login-card label{color:#171717}
+.login-screen .login-card input{border:2px solid #171717;border-radius:10px;background:#fff;color:#171717}
+.login-screen .login-card .btn.primary{background:#ff9f1c!important;color:#171717!important;border:2px solid #171717!important;box-shadow:4px 4px 0 #171717!important}
+.login-screen .auth-link a{color:#24533b}
+@media(max-width:1023px){.login-screen .login-mobile-visual{min-height:180px;background:#a8d5ba;border-bottom:3px solid #171717}.login-screen .login-form-side{margin:0;background:#fffdf5}.login-screen .login-card{min-height:auto;padding:28px 20px 38px;border-radius:0}.login-screen .login-card .divider span{background:#fffdf5}.login-screen .login-card .auth-link{color:#4b4b4b}}
