@@ -83,6 +83,8 @@ TeA stores data in MongoDB through Mongoose models (`server/models`). Collection
 
 Resource ids are MongoDB ObjectIds (24-character hex strings). Students join a class with its course code, shown on the teacher's class card.
 
+Admins cannot self-register. On startup the server creates the first Admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if that account does not exist yet; an existing account is never changed.
+
 Load demo data (idempotent; every demo account uses password `123456`):
 
 ```bash
@@ -167,6 +169,9 @@ PORT=
 NODE_ENV=            # production on the hosting server
 MONGODB_URI=         # e.g. mongodb+srv://user:pass@cluster.mongodb.net/tea_prod
 MONGODB_DATABASE=    # production only: required if MONGODB_URI has no database name
+ADMIN_EMAIL=         # first Admin account, created on startup if missing
+ADMIN_PASSWORD=
+ADMIN_NAME=
 JWT_SECRET=
 JWT_EXPIRES_IN=
 GOOGLE_CLIENT_ID=
