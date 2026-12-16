@@ -24,9 +24,8 @@ const quizSchema = new mongoose.Schema({
   questions: { type: [questionSchema], required: true, validate: [(value) => Array.isArray(value) && value.length >= 1, 'Quiz requires at least one question'] }
 }, { ...schemaOptions, collection: 'quizzes' });
 
-quizSchema.pre('validate', function setInitialFamilyId(next) {
+quizSchema.pre('validate', function setInitialFamilyId() {
   if (!this.quizFamilyId && this.version === 1) this.quizFamilyId = this._id;
-  next();
 });
 quizSchema.path('previousQuizId').validate(function validatePreviousQuiz(value) {
   return this.version === 1 ? value === null : value instanceof mongoose.Types.ObjectId;

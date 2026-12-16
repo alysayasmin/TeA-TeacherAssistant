@@ -14,12 +14,11 @@ const courseSchema = new mongoose.Schema({
 }, { ...schemaOptions, collection: 'courses' });
 
 // Same fallback the Sequelize model had: generate a code when none was supplied.
-courseSchema.pre('validate', function setCourseCode(next) {
+courseSchema.pre('validate', function setCourseCode() {
   if (!this.courseCode) {
     const prefix = String(this.subject || 'TEA').replace(/[^a-z0-9]/gi, '').slice(0, 3).toUpperCase() || 'TEA';
     this.courseCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
   }
-  next();
 });
 
 courseSchema.index({ courseCode: 1 }, { unique: true });

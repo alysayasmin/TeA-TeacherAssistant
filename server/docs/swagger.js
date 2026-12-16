@@ -1,5 +1,4 @@
 'use strict';
-const swaggerJsdoc=require('swagger-jsdoc');
 const ref=name=>({$ref:`#/components/schemas/${name}`});
 const security=[{bearerAuth:[]}];
 const id=(name='id',description='Resource ID')=>({in:'path',name,required:true,description,schema:{type:'string',pattern:'^[a-f0-9]{24}$'},example:'6650f1c2a1b2c3d4e5f60718'});
@@ -90,4 +89,5 @@ for(const [method,summary] of [['get','Get teacher'],['put','Update teacher'],['
 const servers=[{url:'http://localhost:3000',description:'Local development server'}];
 if(process.env.API_BASE_URL)servers.push({url:process.env.API_BASE_URL.replace(/\/$/,''),description:'Configured deployment server'});
 const definition={openapi:'3.0.3',info:{title:'TeA - Teacher Assistant API',version:'1.0.0',description:'REST API for the TeA education platform supporting Admins, Teachers, Students, course management, learning materials, Groq-generated previews, sessions, quizzes, analytics, authentication, profiles, and Cloudinary uploads.'},servers,tags:['System','Authentication','Admin','Profile','Courses','Enrollments','Materials','Sessions','Quizzes','Quiz Attempts','Analytics','AI','Chats','Uploads'].map(name=>({name})),components,paths};
-module.exports=swaggerJsdoc({definition,apis:[]});
+// Static OpenAPI document; served by swagger-ui-express at /api-docs.
+module.exports=definition;

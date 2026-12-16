@@ -172,8 +172,9 @@ MONGODB_DATABASE=    # production only: required if MONGODB_URI has no database 
 ADMIN_EMAIL=         # first Admin account, created on startup if missing
 ADMIN_PASSWORD=
 ADMIN_NAME=
-JWT_SECRET=
+JWT_SECRET=          # production: random, 32+ characters, or the server refuses to start
 JWT_EXPIRES_IN=
+CORS_ORIGIN=         # comma-separated client origins allowed to call the API (e.g. the Vercel URL)
 GOOGLE_CLIENT_ID=
 GROQ_API_KEY=
 CLOUDINARY_CLOUD_NAME=
@@ -186,11 +187,15 @@ The client and server Google Client IDs must reference the same Google OAuth Web
 
 ## Deployment
 
-- Client: **deployment URL must be verified and added before submission**
-- Server: [https://tea.nomadic-worker.my.id](https://tea.nomadic-worker.my.id)
-- Production Swagger: [https://tea.nomadic-worker.my.id/api-docs](https://tea.nomadic-worker.my.id/api-docs)
+- API: Render Web Service from [`render.yaml`](render.yaml) (`server/`, health check `GET /health`)
+- Client: Vercel project with root directory `client/` (SPA rewrites in `client/vercel.json`)
+- Database: MongoDB Atlas, database `tea_prod`
 
-The client production build reads its API origin from `VITE_API_BASE_URL`.
+Step-by-step guide (Indonesian): [DEPLOY.md](DEPLOY.md).
+
+The client production build reads its API origin from `VITE_API_BASE_URL`, so redeploy the client after the API URL changes.
+
+Production hardening built into the API: startup refuses a missing or weak `JWT_SECRET`, CORS is limited to `CORS_ORIGIN`, `helmet` security headers, and rate limits (10 failed logins per 15 minutes and 10 sign-ups per hour per IP, 30 AI requests per 10 minutes per user).
 
 ## Project Structure
 
