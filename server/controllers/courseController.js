@@ -1,8 +1,14 @@
 'use strict';
 
 const { Course, Enrollment } = require('../models');
+const { courseAccess, deleteCoursesCascade } = require('../helpers/access');
 const { uploadBuffer } = require('../services/cloudinaryService');
 const makeCourseCode = (subject = 'TEA', grade = '') => `${String(subject).replace(/[^a-z0-9]/gi,'').slice(0,3).toUpperCase() || 'TEA'}${String(grade).replace(/\W/g,'').slice(0,2).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+
+const pickDefined = (source, keys) => Object.fromEntries(
+  keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]])
+);
+const COURSE_FIELDS = ['name', 'description', 'subject', 'grade', 'thumbnailUrl', 'meetingLink'];
 
 class CourseController {
   static async uploadThumbnail(req, res, next) {
@@ -17,7 +23,8 @@ class CourseController {
         folder: 'tea/courses',
         resource_type: 'image'
       });
-      await req.course.update({ thumbnailUrl: upload.secure_url });
+      req.course.thumbnailUrl = upload.secure_url;
+      await req.course.save();
 
       res.status(200).json({
         data: {
@@ -32,13 +39,14 @@ class CourseController {
 
   static async getCourses(req, res, next) {
     try {
-      const where = req.user.role === 'Teacher'
-        ? { TeacherId: req.user.id }
-        : {};
-      const include = req.user.role === 'Student'
-        ? [{ model: Enrollment, where: { StudentId: req.user.id }, attributes: [] }]
-        : [];
-      const courses = await Course.findAll({ where, include, order: [['id', 'ASC']] });
+      let filter = {};
+      if (req.user.role === 'Teacher') {
+        filter = { teacherId: req.user.id };
+      } else if (req.user.role === 'Student') {
+        const courseIds = await Enrollment.find({ studentId: req.user.id }).distinct('courseId');
+        filter = { _id: { $in: courseIds } };
+      }
+      const courses = await Course.find(filter).sort({ _id: 1 });
       res.status(200).json(courses);
     } catch (error) {
       next(error);
@@ -47,18 +55,7 @@ class CourseController {
 
   static async getCourse(req, res, next) {
     try {
-      const course = await Course.findByPk(req.params.id);
-      if (!course) throw { name: 'NotFound' };
-
-      if (req.user.role === 'Teacher') {
-        if (course.TeacherId !== req.user.id) throw { name: 'Forbidden' };
-      } else {
-        const enrollment = await Enrollment.findOne({
-          where: { StudentId: req.user.id, CourseId: course.id }
-        });
-        if (!enrollment) throw { name: 'Forbidden' };
-      }
-
+      const course = await courseAccess(req.params.id, req.user);
       res.status(200).json(course);
     } catch (error) {
       next(error);
@@ -67,17 +64,12 @@ class CourseController {
 
   static async createCourse(req, res, next) {
     try {
-      const { name, description, subject, grade, thumbnailUrl, meetingLink } = req.body;
-      let courseCode; do { courseCode = makeCourseCode(subject, grade); } while (await Course.findOne({ where: { courseCode } }));
+      const { subject, grade } = req.body;
+      let courseCode; do { courseCode = makeCourseCode(subject, grade); } while (await Course.exists({ courseCode }));
       const course = await Course.create({
-        name,
-        description,
-        thumbnailUrl,
-        meetingLink,
-        subject,
-        grade,
+        ...pickDefined(req.body, COURSE_FIELDS),
         courseCode,
-        TeacherId: req.user.id
+        teacherId: req.user.id
       });
       res.status(201).json(course);
     } catch (error) {
@@ -87,10 +79,8 @@ class CourseController {
 
   static async updateCourse(req, res, next) {
     try {
-      const { name, description, subject, grade, thumbnailUrl, meetingLink } = req.body;
-      const updates = { name, description, subject, grade, thumbnailUrl, meetingLink };
-      Object.keys(updates).forEach((key) => updates[key] === undefined && delete updates[key]);
-      await req.course.update(updates);
+      req.course.set(pickDefined(req.body, COURSE_FIELDS));
+      await req.course.save();
       res.status(200).json(req.course);
     } catch (error) {
       next(error);
@@ -99,7 +89,7 @@ class CourseController {
 
   static async deleteCourse(req, res, next) {
     try {
-      await req.course.destroy();
+      await deleteCoursesCascade([req.course._id]);
       res.status(200).json({ message: 'Course deleted successfully' });
     } catch (error) {
       next(error);

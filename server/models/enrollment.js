@@ -1,28 +1,13 @@
 'use strict';
-const { Model } = require('sequelize');
 
-module.exports = (sequelize, DataTypes) => {
-  class Enrollment extends Model {
-    static associate(models) {
-      Enrollment.belongsTo(models.User, { foreignKey: 'StudentId', as: 'Student' });
-      Enrollment.belongsTo(models.Course, { foreignKey: 'CourseId' });
-    }
-  }
+const { model, mongoose, schemaOptions } = require('./shared');
 
-  Enrollment.init({
-    id: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      autoIncrement: true,
-      primaryKey: true
-    },
-    StudentId: { type: DataTypes.INTEGER, allowNull: false },
-    CourseId: { type: DataTypes.INTEGER, allowNull: false }
-  }, {
-    sequelize,
-    modelName: 'Enrollment',
-    indexes: [{ unique: true, fields: ['StudentId', 'CourseId'] }]
-  });
+const enrollmentSchema = new mongoose.Schema({
+  studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'MongoUser', required: true },
+  courseId: { type: mongoose.Schema.Types.ObjectId, ref: 'MongoCourse', required: true }
+}, { ...schemaOptions, collection: 'enrollments' });
 
-  return Enrollment;
-};
+enrollmentSchema.index({ studentId: 1, courseId: 1 }, { unique: true });
+enrollmentSchema.index({ courseId: 1, studentId: 1 });
+
+module.exports = model('MongoEnrollment', enrollmentSchema);

@@ -10,7 +10,7 @@ jest.mock('../services/geminiService', () => ({
 const request = require('supertest');
 const app = require('../app');
 const db = require('../models');
-const { cleanDatabase, createUser, tokenFor, auth } = require('./testUtils');
+const { MISSING_ID, cleanDatabase, createUser, tokenFor, auth } = require('./testUtils');
 
 let teacher, otherTeacher, student, outsider, course, otherCourse, material, otherMaterial;
 let teacherToken, otherTeacherToken, studentToken, outsiderToken;
@@ -24,13 +24,13 @@ beforeEach(async () => {
     createUser(db, { email: 'outsider@test.local', password: null, role: 'Student' })
   ]);
   [course, otherCourse] = await Promise.all([
-    db.Course.create({ name: 'Biology', description: 'Biology course', TeacherId: teacher.id }),
-    db.Course.create({ name: 'Physics', TeacherId: otherTeacher.id })
+    db.Course.create({ name: 'Biology', description: 'Biology course', teacherId: teacher.id }),
+    db.Course.create({ name: 'Physics', teacherId: otherTeacher.id })
   ]);
-  await db.Enrollment.create({ StudentId: student.id, CourseId: course.id });
+  await db.Enrollment.create({ studentId: student.id, courseId: course.id });
   [material, otherMaterial] = await Promise.all([
-    db.Material.create({ title: 'Animalia', content: 'Animal content', CourseId: course.id }),
-    db.Material.create({ title: 'Motion', content: 'Physics content', CourseId: otherCourse.id })
+    db.Material.create({ title: 'Animalia', content: 'Animal content', courseId: course.id }),
+    db.Material.create({ title: 'Motion', content: 'Physics content', courseId: otherCourse.id })
   ]);
   teacherToken = tokenFor(teacher);
   otherTeacherToken = tokenFor(otherTeacher);
@@ -39,25 +39,25 @@ beforeEach(async () => {
   mockGenerateLearningMaterial.mockReset().mockResolvedValue({ title: 'AI Draft', content: 'Draft content' });
   mockAskTea.mockReset().mockResolvedValue('AI answer');
 });
-afterAll(() => db.sequelize.close());
+
 
 describe('Generate Material', () => {
   test('owner receives draft without saving Material', async () => {
-    const before = await db.Material.count();
+    const before = await db.Material.countDocuments();
     const response = await request(app).post(`/courses/${course.id}/generate-material`).set('Authorization', auth(teacherToken)).send({
       topic: 'Animalia', grade: '10', duration: 45, difficulty: 'Intermediate', additionalInstructions: 'Arthropoda'
     });
     expect(response.status).toBe(200);
     expect(response.body.data).toEqual({ title: 'AI Draft', content: 'Draft content', isAiGenerated: true, source: 'ai' });
     expect(mockGenerateLearningMaterial).toHaveBeenCalledWith(expect.objectContaining({ topic: 'Animalia', course: expect.objectContaining({ id: course.id }) }));
-    expect(await db.Material.count()).toBe(before);
+    expect(await db.Material.countDocuments()).toBe(before);
   });
 
   test('rejects Student, other Teacher, missing Course and missing topic', async () => {
     const body = { topic: 'Animalia' };
     expect((await request(app).post(`/courses/${course.id}/generate-material`).set('Authorization', auth(studentToken)).send(body)).status).toBe(403);
     expect((await request(app).post(`/courses/${course.id}/generate-material`).set('Authorization', auth(otherTeacherToken)).send(body)).status).toBe(403);
-    expect((await request(app).post('/courses/999999/generate-material').set('Authorization', auth(teacherToken)).send(body)).status).toBe(404);
+    expect((await request(app).post(`/courses/${MISSING_ID}/generate-material`).set('Authorization', auth(teacherToken)).send(body)).status).toBe(404);
     expect((await request(app).post(`/courses/${course.id}/generate-material`).set('Authorization', auth(teacherToken)).send({ topic: ' ' })).status).toBe(400);
   });
 
@@ -74,9 +74,9 @@ describe('Ask TeA', () => {
     if (action) body.action = action;
     const response = await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send(body);
     expect(response.status).toBe(200);
-    const chat = await db.Chat.findByPk(response.body.data.id);
-    expect(chat).toEqual(expect.objectContaining({
-      answer: 'AI answer', UserId: student.id, CourseId: course.id, MaterialId: material.id
+    const chat = await db.Chat.findById(response.body.data.id);
+    expect(JSON.parse(JSON.stringify(chat))).toEqual(expect.objectContaining({
+      answer: 'AI answer', userId: student.id, courseId: course.id, materialId: material.id
     }));
     expect(mockAskTea).toHaveBeenCalledWith(expect.objectContaining({ action, material: expect.objectContaining({ id: material.id }) }));
   });
@@ -95,29 +95,31 @@ describe('Ask TeA', () => {
     expect((await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: course.id, question: 'Q', action: 'bad' })).status).toBe(400);
     expect((await request(app).post('/ask-tea').set('Authorization', auth(teacherToken)).send({ courseId: course.id, question: 'Q' })).status).toBe(403);
     expect((await request(app).post('/ask-tea').set('Authorization', auth(outsiderToken)).send({ courseId: course.id, question: 'Q' })).status).toBe(403);
-    expect((await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: 999999, question: 'Q' })).status).toBe(404);
-    expect((await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: course.id, materialId: 999999, question: 'Q' })).status).toBe(404);
+    expect((await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: MISSING_ID, question: 'Q' })).status).toBe(404);
+    expect((await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: course.id, materialId: MISSING_ID, question: 'Q' })).status).toBe(404);
     expect((await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: course.id, materialId: otherMaterial.id, question: 'Q' })).status).toBe(404);
   });
 
   test('does not save Chat when AI fails', async () => {
     mockAskTea.mockRejectedValue({ name: 'AIServiceError' });
-    const before = await db.Chat.count();
+    const before = await db.Chat.countDocuments();
     const response = await request(app).post('/ask-tea').set('Authorization', auth(studentToken)).send({ courseId: course.id, question: 'Q' });
     expect(response.status).toBe(502);
-    expect(await db.Chat.count()).toBe(before);
+    expect(await db.Chat.countDocuments()).toBe(before);
   });
 });
 
 describe('Chat history', () => {
   test('Student sees only own Chats with context', async () => {
-    await db.Chat.create({ question: 'Mine', answer: 'Answer', UserId: student.id, CourseId: course.id, MaterialId: material.id });
-    await db.Chat.create({ question: 'Other', answer: 'Answer', UserId: outsider.id, CourseId: course.id, MaterialId: null });
+    await db.Chat.create({ question: 'Mine', answer: 'Answer', userId: student.id, courseId: course.id, materialId: material.id });
+    await db.Chat.create({ question: 'Other', answer: 'Answer', userId: outsider.id, courseId: course.id, materialId: null });
     const response = await request(app).get('/chats').set('Authorization', auth(studentToken));
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(1);
     expect(response.body[0]).toEqual(expect.objectContaining({ question: 'Mine' }));
     expect(response.body[0].User).toBeUndefined();
+    expect(response.body[0].Course).toEqual({ id: course.id, name: course.name });
+    expect(response.body[0].Material).toEqual({ id: material.id, title: material.title });
   });
 
   test('Teacher cannot access Chat history', async () => {

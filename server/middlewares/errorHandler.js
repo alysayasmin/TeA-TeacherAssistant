@@ -13,24 +13,35 @@ const errorHandler = (error, req, res, next) => {
     });
   }
 
-  if (error.name === 'SequelizeValidationError') {
+  if (error.name === 'ValidationError' && error.errors) {
+    const first = Object.values(error.errors)[0];
     return res.status(400).json({
-      message: error.errors[0].message
+      message: first?.name === 'CastError' ? `Format ${first.path} tidak valid` : first?.message || 'Data tidak valid'
     });
   }
 
-  if (error.name === 'SequelizeUniqueConstraintError') {
-    const isEnrollment = error.fields?.StudentId ||
-      error.constraint === 'enrollments_student_course_unique';
-    const isAttempt = error.constraint === 'quiz_attempt_student_quiz_unique' ||
-      (error.fields?.StudentId && error.fields?.QuizId);
-    return res.status(400).json({
-      message: isAttempt ? 'Quiz has already been submitted' : isEnrollment ? 'Kamu sudah terdaftar di kelas ini' : 'Email sudah terdaftar'
-    });
+  if (error.name === 'StrictModeError') {
+    return res.status(400).json({ message: 'Data berisi field yang tidak dikenali' });
   }
 
-  if (error.name === 'SequelizeForeignKeyConstraintError') {
-    return res.status(409).json({ message: 'Resource is still referenced by related data' });
+  if (error.name === 'CastError') {
+    if (error.path === '_id') return res.status(404).json({ message: 'Data tidak ditemukan' });
+    return res.status(400).json({ message: `Format ${error.path} tidak valid` });
+  }
+
+  if (error.code === 11000) {
+    const keys = Object.keys(error.keyPattern || error.keyValue || {});
+    const isAttempt = keys.includes('studentId') && keys.includes('quizId');
+    const isEnrollment = keys.includes('studentId') && keys.includes('courseId');
+    return res.status(400).json({
+      message: isAttempt
+        ? 'Quiz has already been submitted'
+        : isEnrollment
+          ? 'Kamu sudah terdaftar di kelas ini'
+          : keys.includes('courseCode')
+            ? 'Kode kelas sudah digunakan'
+            : 'Email sudah terdaftar'
+    });
   }
 
   if (error.name === 'Forbidden') {

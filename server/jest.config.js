@@ -4,7 +4,10 @@ module.exports = {
   cache: false,
   testEnvironment: 'node',
   setupFiles: [require.resolve('./tests/setupEnv.js')],
+  setupFilesAfterEnv: [require.resolve('./tests/setupDb.js')],
   globalSetup: require.resolve('./tests/globalSetup.js'),
+  globalTeardown: require.resolve('./tests/globalTeardown.js'),
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tests/mongo/'],
   collectCoverageFrom: [
     'controllers/**/*.js',
     'middlewares/**/*.js',

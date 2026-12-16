@@ -24,7 +24,7 @@ export default function StudentDashboard() {
 
     <section className="dashboard-module student-course-module rounded-[20px] border border-tea-border bg-white p-5">
       <div className="module-head"><div><h2>Kelas terbaru</h2><p>Lanjutkan perjalanan belajar dari kelas yang kamu ikuti.</p></div><Link to="/student/courses">Lihat semua →</Link></div>
-      {loading ? <Loader text="Memuat kelas..." /> : data.length ? <div className="course-grid student-course-grid">{data.slice(0, 3).map((course) => <CourseCard key={course.id} course={course} actions={{ detail: `/student/courses/${course.id}` }} />)}</div> : <Empty title="Belum ada kelas" text="Gabung kelas dengan ID yang diberikan guru." />}
+      {loading ? <Loader text="Memuat kelas..." /> : data.length ? <div className="course-grid student-course-grid">{data.slice(0, 3).map((course) => <CourseCard key={course.id} course={course} actions={{ detail: `/student/courses/${course.id}` }} />)}</div> : <Empty title="Belum ada kelas" text="Gabung kelas dengan kode kelas yang diberikan guru." />}
     </section>
   </>
 }

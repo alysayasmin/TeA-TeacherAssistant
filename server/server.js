@@ -1,11 +1,22 @@
 'use strict';
 
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const app = require('./app');
+const { connectMongo, installMongoGracefulShutdown } = require('./config/mongo');
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log(`TeA server running on port ${PORT}`);
+const start = async () => {
+  await connectMongo();
+  installMongoGracefulShutdown();
+  app.listen(PORT, () => {
+    console.log(`TeA server running on port ${PORT}`);
+  });
+};
+
+start().catch((error) => {
+  // The connection error is already redacted (no credentials in the URI).
+  console.error(error.message);
+  process.exit(1);
 });

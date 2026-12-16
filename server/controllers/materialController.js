@@ -1,22 +1,14 @@
 'use strict';
 
-const { Course, Enrollment, Material } = require('../models');
+const { Chat, Course, Material } = require('../models');
+const { courseAccess, findByIdOrThrow, sameId } = require('../helpers/access');
 const { generateLearningMaterial } = require('../services/geminiService');
 const { uploadBuffer } = require('../services/cloudinaryService');
 
-const ensureCourseAccess = async (courseId, user) => {
-  const course = await Course.findByPk(courseId);
-  if (!course) throw { name: 'NotFound' };
-  if (user.role === 'Teacher') {
-    if (course.TeacherId !== user.id) throw { name: 'Forbidden' };
-  } else {
-    const enrollment = await Enrollment.findOne({
-      where: { StudentId: user.id, CourseId: course.id }
-    });
-    if (!enrollment) throw { name: 'Forbidden' };
-  }
-  return course;
-};
+const MATERIAL_FIELDS = ['title', 'content', 'fileUrl', 'isAiGenerated', 'source'];
+const pickDefined = (source) => Object.fromEntries(
+  MATERIAL_FIELDS.filter((key) => source[key] !== undefined).map((key) => [key, source[key]])
+);
 
 class MaterialController {
   static async uploadFile(req, res, next) {
@@ -31,7 +23,8 @@ class MaterialController {
         folder: 'tea/materials',
         resource_type: req.file.mimetype === 'application/pdf' ? 'raw' : 'image'
       });
-      await req.material.update({ fileUrl: upload.secure_url });
+      req.material.fileUrl = upload.secure_url;
+      await req.material.save();
 
       res.status(200).json({
         data: {
@@ -76,11 +69,8 @@ class MaterialController {
 
   static async getMaterials(req, res, next) {
     try {
-      await ensureCourseAccess(req.params.courseId, req.user);
-      const materials = await Material.findAll({
-        where: { CourseId: req.params.courseId },
-        order: [['id', 'ASC']]
-      });
+      const course = await courseAccess(req.params.courseId, req.user);
+      const materials = await Material.find({ courseId: course._id }).sort({ _id: 1 });
       res.status(200).json(materials);
     } catch (error) {
       next(error);
@@ -89,9 +79,8 @@ class MaterialController {
 
   static async getMaterial(req, res, next) {
     try {
-      const material = await Material.findByPk(req.params.id);
-      if (!material) throw { name: 'NotFound' };
-      await ensureCourseAccess(material.CourseId, req.user);
+      const material = await findByIdOrThrow(Material, req.params.id);
+      await courseAccess(material.courseId, req.user);
       res.status(200).json(material);
     } catch (error) {
       next(error);
@@ -100,17 +89,13 @@ class MaterialController {
 
   static async createMaterial(req, res, next) {
     try {
-      const course = await Course.findByPk(req.params.courseId);
-      if (!course) throw { name: 'NotFound' };
-      if (course.TeacherId !== req.user.id) throw { name: 'Forbidden' };
-      const { title, content, fileUrl, isAiGenerated, source } = req.body;
+      const course = await findByIdOrThrow(Course, req.params.courseId);
+      if (!sameId(course.teacherId, req.user.id)) throw { name: 'Forbidden' };
+      const fields = pickDefined(req.body);
       const material = await Material.create({
-        title,
-        content,
-        fileUrl,
-        isAiGenerated,
-        source: source || (isAiGenerated ? 'ai' : 'manual'),
-        CourseId: course.id
+        ...fields,
+        source: fields.source || (fields.isAiGenerated ? 'ai' : 'manual'),
+        courseId: course._id
       });
       res.status(201).json(material);
     } catch (error) {
@@ -120,10 +105,8 @@ class MaterialController {
 
   static async updateMaterial(req, res, next) {
     try {
-      const { title, content, fileUrl, isAiGenerated, source } = req.body;
-      const updates = { title, content, fileUrl, isAiGenerated, source };
-      Object.keys(updates).forEach((key) => updates[key] === undefined && delete updates[key]);
-      await req.material.update(updates);
+      req.material.set(pickDefined(req.body));
+      await req.material.save();
       res.status(200).json(req.material);
     } catch (error) {
       next(error);
@@ -132,7 +115,9 @@ class MaterialController {
 
   static async deleteMaterial(req, res, next) {
     try {
-      await req.material.destroy();
+      // Old schema: chats keep their history with MaterialId set to NULL.
+      await Chat.updateMany({ materialId: req.material._id }, { $set: { materialId: null } });
+      await req.material.deleteOne();
       res.status(200).json({ message: 'Material deleted successfully' });
     } catch (error) {
       next(error);

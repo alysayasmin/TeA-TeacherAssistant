@@ -41,8 +41,8 @@ export default function AskTea() {
     event?.preventDefault()
     if (!question.trim() || !courseId) return
     dispatch(askTea({
-      courseId: Number(courseId),
-      materialId: materialId ? Number(materialId) : undefined,
+      courseId,
+      materialId: materialId || undefined,
       question: question.trim(),
       action
     }))

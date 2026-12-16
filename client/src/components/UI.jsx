@@ -59,7 +59,7 @@ export function CourseCard({ course, actions }) {
       </div>
       <div className="course-body p-4">
         <p className="eyebrow mb-1.5 text-[11px] font-bold tracking-[.14em] text-tea-medium uppercase">
-          Kelas pembelajaran
+          {course.courseCode ? `Kode kelas · ${course.courseCode}` : 'Kelas pembelajaran'}
         </p>
         <h3 className="mb-2 text-base font-semibold text-tea-text">
           {course.name}

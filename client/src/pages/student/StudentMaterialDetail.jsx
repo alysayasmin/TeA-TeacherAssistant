@@ -17,7 +17,7 @@ export default function StudentMaterialDetail() {
 
   useEffect(() => { dispatch(fetchMaterial(id)) }, [dispatch, id])
 
-  if (!material || material.id !== Number(id)) return <Loader />
+  if (!material || material.id !== id) return <Loader />
   const speechText = `${material.title}. ${material.content}`
 
   return <article className="reading mx-auto max-w-[850px] rounded-3xl border border-tea-border bg-white p-5 shadow-tea sm:p-9 lg:p-12">
@@ -38,6 +38,6 @@ export default function StudentMaterialDetail() {
     </section>
     <div className="reading-content max-w-[760px] text-base leading-8 text-tea-text"><MarkdownContent>{material.content}</MarkdownContent></div>
     {material.fileUrl && <a className="attachment" href={material.fileUrl} target="_blank" rel="noreferrer">▣ Buka lampiran materi <span>↗</span></a>}
-    <Link className="btn sparkle" to={`/student/ask-tea?courseId=${material.CourseId}&materialId=${material.id}`}>✦ Tanya TeA tentang materi ini</Link>
+    <Link className="btn sparkle" to={`/student/ask-tea?courseId=${material.courseId}&materialId=${material.id}`}>✦ Tanya TeA tentang materi ini</Link>
   </article>
 }
