@@ -51,7 +51,8 @@ export default function GoogleAuthButton({
           theme: "outline",
           size: "large",
           shape: "pill",
-          width: 300,
+          // Google renders a fixed-width iframe, so size it to the card (200–320px).
+          width: Math.max(200, Math.min(320, ref.current.offsetWidth || 300)),
           text: mode === "register" ? "signup_with" : "signin_with",
         });
         setReady(true);

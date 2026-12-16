@@ -16,8 +16,6 @@ import StudentCourseDetail from "./pages/student/StudentCourseDetail";
 import StudentMaterialDetail from "./pages/student/StudentMaterialDetail";
 import AskTea from "./pages/student/AskTea";
 import ChatHistory from "./pages/student/ChatHistory";
-import "./App.css";
-import "./neo.css";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import TeacherManagement from "./pages/admin/TeacherManagement";
 const homeFor = (role) =>

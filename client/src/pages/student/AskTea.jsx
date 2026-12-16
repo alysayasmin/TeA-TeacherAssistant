@@ -7,11 +7,13 @@ import { fetchMaterials } from '../../features/materials/materialSlice'
 import { ErrorBox, SpeechButton } from '../../components/UI'
 import MarkdownContent from '../../components/MarkdownContent'
 import TeaLogo from '../../components/TeaLogo'
+import Icon from '../../components/Icon'
+import PixelIcon from '../../components/PixelIcon'
 
 const quick = [
-  ['explain', 'Jelaskan lebih sederhana'],
-  ['example', 'Berikan contoh'],
-  ['quiz', 'Buat latihan soal']
+  ['explain', 'Jelaskan lebih sederhana', 'book'],
+  ['example', 'Berikan contoh', 'notes'],
+  ['quiz', 'Buat latihan soal', 'quiz']
 ]
 
 export default function AskTea() {
@@ -50,17 +52,17 @@ export default function AskTea() {
   }
 
   return (
-    <div className="chat-page mx-auto max-w-[900px]">
-      <header className="chat-head mb-4 flex flex-col items-start justify-between gap-4 border-b border-tea-border pb-4 sm:flex-row">
+    <div className={`chat-page${messages.length ? ' has-messages' : ''}`}>
+      <header className="chat-head">
         <div>
           <p className="eyebrow">Asisten belajar TeA</p>
-          <h1>Ask TeA <span>✦</span></h1>
+          <h1>Tanya TeA <PixelIcon name="ai" size={34} /></h1>
           <p>Tanyakan sesuatu yang berkaitan dengan materi kelasmu.</p>
         </div>
-        <div className="online">● TeA siap membantu</div>
+        <div className="online">TeA siap membantu</div>
       </header>
 
-      <div className="context-bar grid grid-cols-1 gap-2.5 rounded-2xl border border-tea-border bg-white p-3 sm:grid-cols-2">
+      <div className="context-bar">
         <select value={courseId} onChange={(event) => { setCourse(event.target.value); setMaterial('') }}>
           <option value="">Pilih kelas</option>
           {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
@@ -71,9 +73,9 @@ export default function AskTea() {
         </select>
       </div>
 
-      <p className="chat-guidance">✦ TeA menjawab berdasarkan materi yang sedang kamu pelajari.</p>
+      <p className="chat-guidance"><PixelIcon name="ai" size={20} /> TeA menjawab berdasarkan materi yang sedang kamu pelajari.</p>
 
-      <section className="chat-window grid min-h-[420px] content-start gap-3 rounded-t-[20px] border border-tea-border bg-white p-4 sm:p-5" aria-live="polite">
+      <section className="chat-window" aria-live="polite">
         {!messages.length && (
           <div className="chat-empty">
             <TeaLogo className="tea-face" size={64} />
@@ -83,10 +85,10 @@ export default function AskTea() {
         )}
 
         {messages.map((message) => (
-          <div key={message.id} className={`bubble-row flex max-w-[88%] items-end gap-2.5 sm:max-w-[78%] ${message.role === 'tea' ? 'tea' : 'student'}`}>
+          <div key={message.id} className={`bubble-row ${message.role === 'tea' ? 'tea' : 'student'}`}>
             {message.role === 'tea'
               ? <TeaLogo className="bubble-avatar tea-avatar" size={34} />
-              : <span className="bubble-avatar">K</span>}
+              : <span className="bubble-avatar pixel-avatar"><PixelIcon name="profile" size={30} /></span>}
             <div>
               <div className="bubble">
                 {message.role === 'tea'
@@ -98,20 +100,20 @@ export default function AskTea() {
           </div>
         ))}
 
-        {loading && <div className="thinking"><span aria-hidden="true">✦</span> TeA sedang berpikir...</div>}
+        {loading && <div className="thinking"><PixelIcon name="ai" size={20} /> TeA sedang berpikir...</div>}
         <ErrorBox message={error} />
       </section>
 
-      <form className="chat-composer sticky bottom-17 z-10 rounded-b-[20px] border border-t-0 border-tea-border bg-white p-3.5 lg:bottom-0" onSubmit={send}>
+      <form className="chat-composer" onSubmit={send}>
         <div className="quick-actions">
-          {quick.map(([value, label]) => (
+          {quick.map(([value, label, art]) => (
             <button
               type="button"
               key={value}
               className={action === value ? 'selected' : ''}
               onClick={() => setAction(action === value ? undefined : value)}
             >
-              ✦ {label}
+              <PixelIcon name={art} size={20} /> {label}
             </button>
           ))}
         </div>
@@ -130,7 +132,7 @@ export default function AskTea() {
             }}
           />
           <button className="send" aria-label="Kirim pertanyaan" disabled={loading || !courseId || !question.trim()}>
-            →
+            <Icon name="send" size={20} />
           </button>
         </div>
       </form>

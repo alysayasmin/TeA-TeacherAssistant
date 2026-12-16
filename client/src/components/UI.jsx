@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import useTextToSpeech from "../hooks/useTextToSpeech";
-import TeaLogo from "./TeaLogo";
+import Icon from "./Icon";
+import { courseGlyph, toneFor } from "./tone";
+import PixelIcon from "./PixelIcon";
 
 export const Loader = ({ text = "Memuat..." }) => (
   <div className="loader" role="status">
@@ -15,62 +17,49 @@ export const Loader = ({ text = "Memuat..." }) => (
 
 export const ErrorBox = ({ message }) =>
   message ? (
-    <div
-      className="alert error rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-      role="alert"
-    >
-      {message}
+    <div className="alert error" role="alert">
+      <PixelIcon name="warning" size={22} />
+      <span>{message}</span>
     </div>
   ) : null;
 
 export const Empty = ({
   title = "Belum ada data",
   text = "Data akan tampil di sini saat tersedia.",
+  art = "love",
   children,
 }) => (
-  <div className="empty rounded-3xl border border-dashed border-tea-border bg-white px-6 py-12 text-center">
-    <div className="empty-icon" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-    </div>
-    <h3 className="mb-2 text-base font-semibold text-tea-text">{title}</h3>
-    <p className="mx-auto max-w-md text-sm leading-6 text-tea-muted">{text}</p>
+  <div className="empty">
+    <PixelIcon className="empty-art" name={art} size={64} />
+    <h3>{title}</h3>
+    <p>{text}</p>
     {children}
   </div>
 );
 
+
 export function CourseCard({ course, actions }) {
+  const tone = toneFor(course.id);
   return (
-    <article className="course-card overflow-hidden rounded-[20px] border border-tea-border bg-white shadow-tea transition-transform hover:-translate-y-0.5">
-      <div className="course-image relative grid h-36 place-items-center overflow-hidden bg-tea-soft">
+    <article className="course-card">
+      <div className={`course-image tone-${tone}`}>
         {course.thumbnailUrl ? (
-          <img
-            className="h-full w-full object-cover"
-            src={course.thumbnailUrl}
-            alt={`Thumbnail ${course.name}`}
-          />
+          <img src={course.thumbnailUrl} alt={`Thumbnail ${course.name}`} />
         ) : (
-          <TeaLogo className="course-placeholder-logo" size={140} />
+          <PixelIcon className="course-glyph" name={courseGlyph[tone]} size={72} />
         )}
-        <span className="course-badge absolute top-3 left-3 rounded-full border border-tea-border bg-white/95 px-2.5 py-1 text-[10px] font-bold text-tea-forest">
-          Kelas aktif
-        </span>
+        {course.subject && <span className="course-badge">{course.subject}</span>}
       </div>
-      <div className="course-body p-4">
-        <p className="eyebrow mb-1.5 text-[11px] font-bold tracking-[.14em] text-tea-medium uppercase">
-          {course.courseCode ? `Kode kelas · ${course.courseCode}` : 'Kelas pembelajaran'}
-        </p>
-        <h3 className="mb-2 text-base font-semibold text-tea-text">
-          {course.name}
-        </h3>
-        <p className="line-clamp-2 text-[13px] leading-5 text-tea-muted">
-          {course.description || "Belum ada deskripsi kelas."}
-        </p>
-        <div className="course-actions mt-3 flex items-center justify-between gap-3 border-t border-tea-border pt-3">
+      <div className="course-body">
+        {course.courseCode && (
+          <p className="course-code">Kode kelas <b>{course.courseCode}</b></p>
+        )}
+        <h3>{course.name}</h3>
+        <p>{course.description || "Belum ada deskripsi kelas."}</p>
+        <div className="course-actions">
           {actions?.detail && (
             <Link className="btn secondary small" to={actions.detail}>
-              Lihat kelas
+              Lihat kelas <Icon name="arrowRight" size={16} />
             </Link>
           )}
           {actions?.extra}
@@ -85,7 +74,7 @@ export function SpeechButton({ text }) {
     useTextToSpeech();
   if (!isSupported) return null;
   return (
-    <span className="speech-actions mt-2 inline-flex flex-wrap gap-2">
+    <span className="speech-actions" style={{ display: "inline-flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
       {!isSpeaking ? (
         <button
           type="button"
@@ -93,26 +82,7 @@ export function SpeechButton({ text }) {
           aria-label="Dengarkan jawaban TeA"
           onClick={() => speak(text)}
         >
-          <svg
-            className="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M11 5 6.8 9H3v6h3.8l4.2 4V5Z"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>{" "}
-          Dengarkan
+          <PixelIcon name="speaker" size={18} /> Dengarkan
         </button>
       ) : isPaused ? (
         <button
@@ -121,7 +91,7 @@ export function SpeechButton({ text }) {
           aria-label="Lanjutkan pembacaan jawaban TeA"
           onClick={resume}
         >
-          ▶ Lanjutkan
+          <Icon name="play" size={14} /> Lanjutkan
         </button>
       ) : (
         <button
@@ -130,7 +100,7 @@ export function SpeechButton({ text }) {
           aria-label="Jeda pembacaan jawaban TeA"
           onClick={pause}
         >
-          Ⅱ Jeda
+          <Icon name="pause" size={14} /> Jeda
         </button>
       )}
       {isSpeaking && (
@@ -140,7 +110,7 @@ export function SpeechButton({ text }) {
           aria-label="Berhenti membaca jawaban TeA"
           onClick={stop}
         >
-          ■ Berhenti
+          <Icon name="stop" size={14} /> Berhenti
         </button>
       )}
     </span>
