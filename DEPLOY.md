@@ -1,85 +1,72 @@
 # Panduan Deploy TeA
 
-Arsitektur production:
+Arsitektur production (semua gratis):
 
-| Bagian | Layanan | Biaya |
+| Bagian | Layanan | URL |
 |---|---|---|
-| API (Express, folder `server/`) | Render — Web Service dari `render.yaml` | Gratis |
-| Database | MongoDB Atlas, database `tea_prod` | Gratis (M0) |
-| Client (React + Vite, folder `client/`) | Vercel | Gratis |
-| File upload | Cloudinary | Gratis |
+| API (Express, folder `server/`) | Vercel project `tea-api`, fungsi serverless region Singapura (`sin1`) | https://tea-api-five.vercel.app |
+| Client (React + Vite, folder `client/`) | Vercel project `tea-teacher-assistant` | https://tea-teacher-assistant.vercel.app |
+| Database | MongoDB Atlas (Singapura), database `tea_prod` | — |
+| File upload | Cloudinary | — |
 
-Urutannya penting: **Atlas → Render (API) → Vercel (client) → isi CORS di Render.**
+Kedua project terhubung ke folder lokal lewat `vercel link` (folder `.vercel/`, tidak di-commit).
 
----
+## Cara kerja API di Vercel
 
-## 1. MongoDB Atlas
+Vercel tidak menjalankan `server.js`. Setiap request masuk ke `server/api/index.js` (lihat
+`server/vercel.json`), yang pada request pertama:
 
-1. Buka cluster `teacherassistant` → **Database Access** → **Add New Database User**.
-   - Username misalnya `tea_prod_app`, password: klik **Autogenerate** lalu salin.
-   - **Built-in Role**: pilih *Specific Privileges* → `readWrite` pada database **`tea_prod`** saja.
-     Jangan pakai user development yang sama.
-2. **Network Access** → **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`).
-   Render gratis tidak punya IP tetap, jadi keamanan database bergantung pada password user di atas.
-3. **Connect** → **Drivers** → salin connection string, ganti `<password>`:
-   `mongodb+srv://tea_prod_app:PASSWORD@teacherassistant.hhg6n6g.mongodb.net/tea_prod?retryWrites=true&w=majority`
+1. memeriksa environment (menolak dengan 503 bila `JWT_SECRET` kosong/lemah),
+2. menyambung ke MongoDB, lalu
+3. membuat akun Admin dari `ADMIN_EMAIL`/`ADMIN_PASSWORD` bila belum ada.
 
-Database `tea_prod` dibuat otomatis saat API pertama kali menyimpan data (akun Admin).
+Koneksi dipakai ulang selama instance fungsi masih hangat. `server.js` tetap dipakai untuk
+menjalankan API di lokal (`npm run dev`).
 
-## 2. Render (API)
+Batasan Vercel yang perlu diketahui:
 
-1. Push branch yang mau di-deploy ke GitHub.
-2. Masuk ke <https://render.com> dengan akun GitHub → **New** → **Blueprint** → pilih repo
-   `TeA-TeacherAssistant` dan branch-nya. Render membaca `render.yaml` dan membuat service `tea-api`.
-3. Render meminta nilai untuk variabel bertanda `sync: false`:
+- Body request maksimal **4,5 MB**, jadi file 4,5–5 MB ditolak Vercel sebelum sampai ke API.
+- Rate limit disimpan di memori tiap instance, jadi batasnya per instance, bukan global.
+- Request pertama setelah lama tidak dipakai bisa lebih lambat (cold start).
 
-| Variabel | Isi |
-|---|---|
-| `MONGODB_URI` | Connection string dari langkah 1 |
-| `CORS_ORIGIN` | Kosongkan dulu, diisi di langkah 4 |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Akun Admin pertama (dibuat sekali saat start pertama) |
-| `GROQ_API_KEY` | Key dari <https://console.groq.com> |
-| `GOOGLE_CLIENT_ID` | Sama dengan yang di `.env` lokal (opsional) |
-| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | Dari dashboard Cloudinary |
-| `API_BASE_URL` | URL Render, misalnya `https://tea-api.onrender.com` |
+## Deploy ulang
 
-`JWT_SECRET` dibuat acak otomatis oleh Render. `NODE_ENV=production` dan `MONGODB_DATABASE=tea_prod` sudah diset.
+```bash
+cd server && vercel deploy --prod
+```
 
-4. Tunggu deploy selesai, lalu buka `https://<nama-service>.onrender.com/health`.
-   Harus muncul `{"status":"ok","database":"up"}`. Kalau gagal, lihat tab **Logs**:
-   - `Invalid configuration: JWT_SECRET ...` → secret kosong/terlalu pendek.
-   - `MongoDB ...` → cek user, password, dan Network Access di Atlas.
-   - Baris `Warning: ...` hanya peringatan (misalnya key integrasi belum diisi), server tetap jalan.
+```bash
+cd client && vercel deploy --prod
+```
 
-> Render gratis "tidur" setelah 15 menit tanpa request. Request pertama setelahnya butuh ±30–60 detik.
+## Environment variables
 
-## 3. Vercel (client)
+Diatur di Vercel → project → **Settings → Environment Variables** (Production), atau
+`vercel env add NAMA production`. Setelah mengubah env, deploy ulang project tersebut.
 
-1. <https://vercel.com> → **Add New** → **Project** → impor repo yang sama.
-2. **Root Directory**: `client`. Framework terdeteksi otomatis sebagai **Vite**.
-3. **Environment Variables**:
+`tea-api`: `NODE_ENV=production`, `MONGODB_URI`, `MONGODB_DATABASE=tea_prod`, `JWT_SECRET`
+(acak, 32+ karakter), `JWT_EXPIRES_IN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
+`GROQ_API_KEY`, `GOOGLE_CLIENT_ID`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+`CLOUDINARY_API_SECRET`, `API_BASE_URL`, `CORS_ORIGIN=https://tea-teacher-assistant.vercel.app`.
 
-| Variabel | Isi |
-|---|---|
-| `VITE_API_BASE_URL` | URL Render dengan garis miring di akhir, misalnya `https://tea-api.onrender.com/` |
-| `VITE_GOOGLE_CLIENT_ID` | Client ID Google (opsional) |
+`tea-teacher-assistant`: `VITE_API_BASE_URL=https://tea-api-five.vercel.app/` (pakai `/` di akhir)
+dan `VITE_GOOGLE_CLIENT_ID`. Nilai ini ditanam saat build, jadi deploy ulang client setelah
+mengubahnya.
 
-4. **Deploy**. `client/vercel.json` sudah mengarahkan semua rute ke `index.html`, jadi refresh di
-   halaman seperti `/student/courses` tidak 404.
+## MongoDB Atlas
 
-Variabel `VITE_*` dibaca saat build: kalau URL API berubah, **Redeploy** di Vercel.
+- **Network Access** harus mengizinkan `0.0.0.0/0`, karena IP fungsi Vercel berubah-ubah.
+- Disarankan: user database terpisah untuk production dengan role `readWrite` hanya pada
+  `tea_prod`, lalu ganti `MONGODB_URI` di `tea-api`.
 
-## 4. Sambungkan keduanya
+## Login Google
 
-1. Render → service `tea-api` → **Environment** → isi `CORS_ORIGIN` dengan URL Vercel,
-   misalnya `https://tea-teacher-assistant.vercel.app` (tanpa garis miring; pisahkan dengan koma kalau
-   lebih dari satu domain). Simpan, Render deploy ulang otomatis.
-2. Login Google (opsional): Google Cloud Console → **APIs & Services** → **Credentials** → OAuth
-   Client ID → tambahkan URL Vercel di **Authorized JavaScript origins**.
+Google Cloud Console → **APIs & Services → Credentials** → OAuth Client ID → tambahkan
+`https://tea-teacher-assistant.vercel.app` di **Authorized JavaScript origins**.
 
-## 5. Cek akhir
+## Cek akhir
 
-- Buka URL Vercel → login dengan akun Admin → buat akun Guru.
+- Buka URL client → login dengan akun Admin → buat akun Guru.
 - Login sebagai Guru → buat kelas → tambah materi (manual dan AI) → unggah lampiran.
 - Daftar akun Siswa → gabung kelas dengan kode → buka materi → Tanya TeA.
 

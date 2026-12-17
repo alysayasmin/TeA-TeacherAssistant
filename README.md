@@ -187,8 +187,9 @@ The client and server Google Client IDs must reference the same Google OAuth Web
 
 ## Deployment
 
-- API: Render Web Service from [`render.yaml`](render.yaml) (`server/`, health check `GET /health`)
-- Client: Vercel project with root directory `client/` (SPA rewrites in `client/vercel.json`)
+- Client: [https://tea-teacher-assistant.vercel.app](https://tea-teacher-assistant.vercel.app) (Vercel, root `client/`)
+- API: [https://tea-api-five.vercel.app](https://tea-api-five.vercel.app) (Vercel serverless function `server/api/index.js`, region `sin1`)
+- Production Swagger: [https://tea-api-five.vercel.app/api-docs](https://tea-api-five.vercel.app/api-docs)
 - Database: MongoDB Atlas, database `tea_prod`
 
 Step-by-step guide (Indonesian): [DEPLOY.md](DEPLOY.md).

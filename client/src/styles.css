@@ -1,11 +1,11 @@
 /* TeA design system — light, airy dashboard: navy ink, soft gray canvas, pastel accents.
    This is the only stylesheet; components use the semantic classes below plus Tailwind utilities. */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Pixelify+Sans:wght@500;600;700&display=swap');
+/* Fonts (Geist Pixel + Plus Jakarta Sans) are loaded with <link> in index.html. */
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-pixel: "Pixelify Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-pixel: "Geist Pixel", "Plus Jakarta Sans", system-ui, sans-serif;
   /* Legacy token names kept so existing utility classes follow the new palette. */
   --color-tea-forest: #23263b;
   --color-tea-deep: #23263b;
@@ -51,6 +51,7 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+html { font-synthesis-weight: none; }
 html, body { margin: 0; min-width: 320px; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 body { font-size: 15px; line-height: 1.55; }
 h1, h2, h3, p { margin: 0; }
@@ -498,9 +499,9 @@ a.list-row:hover { background: var(--surface-2); }
   .feature-card:hover { transform: translateY(-4px); box-shadow: 0 10px 0 #14162a; }
   .feature-card:hover .feature-art { animation: pixel-wiggle .5s steps(2, end) infinite; }
   .feature-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .feature-no { padding: 2px 8px; border: 2px solid var(--ink); border-radius: 8px; background: rgba(255, 255, 255, .55); font-family: var(--font-pixel); font-size: 13px; font-weight: 700; }
+  .feature-no { padding: 2px 8px; border: 2px solid var(--ink); border-radius: 8px; background: rgba(255, 255, 255, .55); font-family: var(--font-pixel); font-size: 13px; }
   .feature-art { width: 64px; height: 64px; margin: -4px -4px 0 0; }
-  .feature-card h3 { align-self: end; margin-top: 10px; font-family: var(--font-pixel); font-size: 20px; font-weight: 700; }
+  .feature-card h3 { align-self: end; margin-top: 10px; font-family: var(--font-pixel); font-size: 20px; }
   .feature-card p { color: rgba(35, 38, 59, .72); font-size: 13px; font-weight: 500; line-height: 1.45; }
   .login-form-side { justify-content: center; padding: 24px; }
   .login-mobile-features { display: none; }
@@ -524,9 +525,9 @@ a.list-row:hover { background: var(--surface-2); }
 /* ---------- Pixel theme ---------- */
 .pixel-icon { display: block; flex: none; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; user-select: none; }
 h1, h2, .topbar-title, .brand-text b, .stat-card strong, .material-no, .not-found > span, .pastel-card h3, .course-body h3 { font-family: var(--font-pixel); letter-spacing: 0; }
-h1, .topbar-title { font-weight: 700; }
-h2, .pastel-card h3, .course-body h3 { font-weight: 600; }
-.eyebrow { font-family: var(--font-pixel); font-weight: 600; letter-spacing: .06em; }
+/* Geist Pixel ships a single 400 weight; never let the browser fake a bold version of it. */
+h1, h2, .topbar-title, .pastel-card h3, .course-body h3 { font-weight: 400; }
+.eyebrow { font-family: var(--font-pixel); letter-spacing: .06em; }
 
 /* Chunky "8-bit" buttons: square-ish corners and a hard drop shadow that presses in. */
 .btn { border-radius: 12px; box-shadow: 0 3px 0 rgba(35, 38, 59, .9); }
