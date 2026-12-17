@@ -2,7 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import api, { apiError } from '../../services/api'
 const call = (name, fn) => createAsyncThunk(`enrollment/${name}`, async (p, { rejectWithValue }) => { try { return await fn(p) } catch (e) { return rejectWithValue(apiError(e)) } })
 export const fetchStudents = call('students', async id => (await api.get(`/courses/${id}/students`)).data)
-export const enrollCourse = call('enroll', async id => (await api.post(`/courses/${id}/enroll`)).data)
+export const enrollCourse = call('enroll', async code => (await api.post('/courses/join', { courseCode: code })).data)
 export const unenrollCourse = call('unenroll', async id => { await api.delete(`/courses/${id}/enroll`); return id })
 const slice = createSlice({
   name: 'enrollment', initialState: { students: [], loading: false, error: null }, reducers: {}, extraReducers: b => {

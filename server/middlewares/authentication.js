@@ -1,5 +1,6 @@
 'use strict';
 
+const { isValidObjectId } = require('mongoose');
 const { verifyToken } = require('../helpers/jwt');
 const { User } = require('../models');
 
@@ -20,7 +21,12 @@ async function authentication(req, res, next) {
 
         const payload = verifyToken(token);
 
-        const user = await User.findByPk(payload.id);
+        // Tokens issued by the old Postgres backend carry numeric ids.
+        if (!isValidObjectId(payload.id)) {
+            throw { name: 'Unauthorized' };
+        }
+
+        const user = await User.findById(payload.id);
 
         if (!user) {
             throw { name: 'Unauthorized' };

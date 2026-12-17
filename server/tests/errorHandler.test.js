@@ -32,11 +32,23 @@ describe('central error handler', () => {
     expect(res.body.message).toBe(message);
   });
 
-  test('maps Sequelize validation and unique errors', () => {
-    expect(invoke({ name: 'SequelizeValidationError', errors: [{ message: 'Bad field' }] }).body.message).toBe('Bad field');
-    expect(invoke({ name: 'SequelizeUniqueConstraintError', fields: { email: 'x' } }).body.message).toBe('Email sudah terdaftar');
-    expect(invoke({ name: 'SequelizeUniqueConstraintError', fields: { StudentId: 1 } }).body.message).toBe('Kamu sudah terdaftar di kelas ini');
-    expect(invoke({ name: 'SequelizeUniqueConstraintError', constraint: 'enrollments_student_course_unique' }).body.message).toBe('Kamu sudah terdaftar di kelas ini');
+  test('maps Mongoose validation, cast and strict-mode errors', () => {
+    expect(invoke({ name: 'ValidationError', errors: { name: { message: 'Bad field' } } }).body.message).toBe('Bad field');
+    expect(invoke({ name: 'ValidationError', errors: { sessionDate: { name: 'CastError', path: 'sessionDate' } } }).body.message).toBe('Format sessionDate tidak valid');
+    expect(invoke({ name: 'ValidationError', errors: {} }).body.message).toBe('Data tidak valid');
+    expect(invoke({ name: 'StrictModeError' }).statusCode).toBe(400);
+    expect(invoke({ name: 'CastError', path: '_id' }).statusCode).toBe(404);
+    const cast = invoke({ name: 'CastError', path: 'courseId' });
+    expect(cast.statusCode).toBe(400);
+    expect(cast.body.message).toBe('Format courseId tidak valid');
+  });
+
+  test('maps MongoDB duplicate-key errors', () => {
+    expect(invoke({ code: 11000, keyPattern: { email: 1 } }).body.message).toBe('Email sudah terdaftar');
+    expect(invoke({ code: 11000, keyPattern: { studentId: 1, courseId: 1 } }).body.message).toBe('Kamu sudah terdaftar di kelas ini');
+    expect(invoke({ code: 11000, keyPattern: { studentId: 1, quizId: 1 } }).body.message).toBe('Quiz has already been submitted');
+    expect(invoke({ code: 11000, keyValue: { courseCode: 'X' } }).body.message).toBe('Kode kelas sudah digunakan');
+    expect(invoke({ code: 11000 }).statusCode).toBe(400);
   });
 
   test('hides and logs unknown errors', () => {

@@ -1,41 +1,28 @@
 'use strict';
-const { Model } = require('sequelize');
 
-module.exports = (sequelize, DataTypes) => {
-  class Course extends Model {
-    static associate(models) {
-      Course.belongsTo(models.User, { foreignKey: 'TeacherId', as: 'Teacher' });
-      Course.hasMany(models.Material, { foreignKey: 'CourseId' });
-      Course.hasMany(models.Enrollment, { foreignKey: 'CourseId' });
-      Course.belongsToMany(models.User, {
-        through: models.Enrollment,
-        foreignKey: 'CourseId',
-        otherKey: 'StudentId',
-        as: 'Students'
-      });
-      Course.hasMany(models.Chat, { foreignKey: 'CourseId' });
-      Course.hasMany(models.Session, { foreignKey: 'CourseId' });
-      Course.hasMany(models.Quiz, { foreignKey: 'CourseId' });
-    }
+const { isHttpsUrl, model, mongoose, schemaOptions } = require('./shared');
+
+const courseSchema = new mongoose.Schema({
+  name: { type: String, required: [true, 'Nama kelas wajib diisi'], trim: true, minlength: 1, maxlength: 160 },
+  description: { type: String, trim: true },
+  thumbnailUrl: { type: String, validate: { validator: isHttpsUrl, message: 'thumbnailUrl must be an HTTPS URL' } },
+  meetingLink: { type: String, validate: { validator: isHttpsUrl, message: 'meetingLink must be an HTTPS URL' } },
+  subject: { type: String, required: true, trim: true, minlength: 1, maxlength: 80, default: 'General' },
+  grade: { type: String, trim: true, maxlength: 40 },
+  courseCode: { type: String, required: true, trim: true, uppercase: true },
+  teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'MongoUser', required: true }
+}, { ...schemaOptions, collection: 'courses' });
+
+// Same fallback the Sequelize model had: generate a code when none was supplied.
+courseSchema.pre('validate', function setCourseCode() {
+  if (!this.courseCode) {
+    const prefix = String(this.subject || 'TEA').replace(/[^a-z0-9]/gi, '').slice(0, 3).toUpperCase() || 'TEA';
+    this.courseCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
   }
+});
 
-  Course.init({
-    name: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notNull: { msg: 'Nama kelas wajib diisi' },
-        notEmpty: { msg: 'Nama kelas wajib diisi' }
-      }
-    },
-    description: { type: DataTypes.TEXT, allowNull: true },
-    thumbnailUrl: { type: DataTypes.STRING, allowNull: true },
-    meetingLink: { type: DataTypes.STRING, allowNull: true },
-    subject: { type: DataTypes.STRING, allowNull: false, defaultValue: 'General' },
-    grade: { type: DataTypes.STRING, allowNull: true },
-    courseCode: { type: DataTypes.STRING, allowNull: false, unique: true },
-    TeacherId: { type: DataTypes.INTEGER, allowNull: false }
-  }, { sequelize, modelName: 'Course', hooks: { beforeValidate(course) { if (!course.courseCode) { const prefix=String(course.subject||'TEA').replace(/[^a-z0-9]/gi,'').slice(0,3).toUpperCase()||'TEA'; course.courseCode=`${prefix}-${Math.random().toString(36).slice(2,8).toUpperCase()}`; } } } });
+courseSchema.index({ courseCode: 1 }, { unique: true });
+courseSchema.index({ teacherId: 1, createdAt: -1 });
+courseSchema.index({ teacherId: 1, name: 1 });
 
-  return Course;
-};
+module.exports = model('MongoCourse', courseSchema);

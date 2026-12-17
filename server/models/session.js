@@ -1,7 +1,14 @@
 'use strict';
-const { Model } = require('sequelize');
-module.exports = (sequelize, DataTypes) => {
-  class Session extends Model { static associate(models) { Session.belongsTo(models.Course, { foreignKey: 'CourseId' }); } }
-  Session.init({ title: { type: DataTypes.STRING, allowNull: false }, description: DataTypes.TEXT, sessionDate: { type: DataTypes.DATE, allowNull: false }, CourseId: { type: DataTypes.INTEGER, allowNull: false } }, { sequelize, modelName: 'Session' });
-  return Session;
-};
+
+const { model, mongoose, schemaOptions } = require('./shared');
+
+const sessionSchema = new mongoose.Schema({
+  title: { type: String, required: [true, 'Title wajib diisi'], trim: true, minlength: 1, maxlength: 160 },
+  description: { type: String, trim: true },
+  sessionDate: { type: Date, required: [true, 'sessionDate wajib diisi'] },
+  courseId: { type: mongoose.Schema.Types.ObjectId, ref: 'MongoCourse', required: true }
+}, { ...schemaOptions, collection: 'sessions' });
+
+sessionSchema.index({ courseId: 1, sessionDate: 1 });
+
+module.exports = model('MongoSession', sessionSchema);

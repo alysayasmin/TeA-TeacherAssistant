@@ -60,7 +60,7 @@ Groq is called only by the backend. Generated material is returned as a preview 
 TeA separates the Vite/React client from the Express REST API. The server owns authentication, authorization, persistence, validation, and third-party credentials.
 
 ```text
-React client → Redux thunk → Axios API service → Express API → Sequelize → PostgreSQL
+React client → Redux thunk → Axios API service → Express API → Mongoose → MongoDB
 ```
 
 ## Redux State Management
@@ -79,13 +79,17 @@ Current Redux slices cover authentication, courses, materials, enrollment, AI, c
 
 ## Database
 
-The PostgreSQL schema is managed with Sequelize migrations. It includes Users, Profiles, Courses, Enrollments, Materials, Chats, Sessions, Quizzes, Questions, Options, QuizAttempts, and QuizAnswers.
+TeA stores data in MongoDB through Mongoose models (`server/models`). Collections: `users` (with an embedded profile), `courses`, `enrollments`, `materials`, `chats`, `sessions`, `quizzes` (questions and options embedded, versioned once students have attempted them), and `quizAttempts` (answers embedded). Indexes are created automatically on startup; there are no migrations to run.
 
-Apply pending migrations without resetting existing data:
+Resource ids are MongoDB ObjectIds (24-character hex strings). Students join a class with its course code, shown on the teacher's class card.
+
+Admins cannot self-register. On startup the server creates the first Admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if that account does not exist yet; an existing account is never changed.
+
+Load demo data (idempotent; every demo account uses password `123456`):
 
 ```bash
 cd server
-npx sequelize-cli db:migrate
+npm run seed
 ```
 
 ## API Documentation
@@ -99,7 +103,7 @@ For protected endpoints, select **Authorize** and enter the access token returne
 
 ## Testing
 
-Run the backend integration suite with coverage:
+Tests use an in-memory MongoDB (`mongodb-memory-server`), so no database setup is needed. Run the backend integration suite with coverage:
 
 ```bash
 cd server
@@ -110,18 +114,18 @@ Latest verified result:
 
 ```text
 Test Suites: 13 passed / 13 total
-Tests:       133 passed / 133 total
+Tests:       137 passed / 137 total
 Failed:      0
 
-Statements: 95.04%
-Branches:   90.73%
-Functions:  95.00%
-Lines:      96.86%
+Statements: 96.59%
+Branches:   92.50%
+Functions:  99.15%
+Lines:      97.62%
 ```
 
 ## Installation
 
-Prerequisites: Node.js, npm, and PostgreSQL.
+Prerequisites: Node.js, npm, and a MongoDB database (for example a free MongoDB Atlas cluster).
 
 ```bash
 git clone https://github.com/alysayasmin/ip-alysayasmin.git
@@ -134,7 +138,7 @@ Set up and start the server:
 cd server
 cp .env.example .env
 npm install
-npx sequelize-cli db:migrate
+npm run seed   # optional demo data
 npm run dev
 ```
 
@@ -162,9 +166,15 @@ Server (`server/.env`):
 
 ```env
 PORT=
-DATABASE_URL=
-JWT_SECRET=
+NODE_ENV=            # production on the hosting server
+MONGODB_URI=         # e.g. mongodb+srv://user:pass@cluster.mongodb.net/tea_prod
+MONGODB_DATABASE=    # production only: required if MONGODB_URI has no database name
+ADMIN_EMAIL=         # first Admin account, created on startup if missing
+ADMIN_PASSWORD=
+ADMIN_NAME=
+JWT_SECRET=          # production: random, 32+ characters, or the server refuses to start
 JWT_EXPIRES_IN=
+CORS_ORIGIN=         # comma-separated client origins allowed to call the API (e.g. the Vercel URL)
 GOOGLE_CLIENT_ID=
 GROQ_API_KEY=
 CLOUDINARY_CLOUD_NAME=
@@ -177,11 +187,16 @@ The client and server Google Client IDs must reference the same Google OAuth Web
 
 ## Deployment
 
-- Client: **deployment URL must be verified and added before submission**
-- Server: [https://tea.nomadic-worker.my.id](https://tea.nomadic-worker.my.id)
-- Production Swagger: [https://tea.nomadic-worker.my.id/api-docs](https://tea.nomadic-worker.my.id/api-docs)
+- Client: [https://tea-teacher-assistant.vercel.app](https://tea-teacher-assistant.vercel.app) (Vercel, root `client/`)
+- API: [https://tea-api-five.vercel.app](https://tea-api-five.vercel.app) (Vercel serverless function `server/api/index.js`, region `sin1`)
+- Production Swagger: [https://tea-api-five.vercel.app/api-docs](https://tea-api-five.vercel.app/api-docs)
+- Database: MongoDB Atlas, database `tea_prod`
 
-The client production build reads its API origin from `VITE_API_BASE_URL`.
+Step-by-step guide (Indonesian): [DEPLOY.md](DEPLOY.md).
+
+The client production build reads its API origin from `VITE_API_BASE_URL`, so redeploy the client after the API URL changes.
+
+Production hardening built into the API: startup refuses a missing or weak `JWT_SECRET`, CORS is limited to `CORS_ORIGIN`, `helmet` security headers, and rate limits (10 failed logins per 15 minutes and 10 sign-ups per hour per IP, 30 AI requests per 10 minutes per user).
 
 ## Project Structure
 
@@ -203,9 +218,9 @@ ip-alysayasmin/
     ├── docs/
     ├── helpers/
     ├── middlewares/
-    ├── migrations/
     ├── models/
     ├── routes/
+    ├── scripts/
     ├── services/
     ├── tests/
     └── package.json

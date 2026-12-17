@@ -1,6 +1,8 @@
 'use strict';
 
-const { Chat, Course, Enrollment, Material } = require('../models');
+const { isValidObjectId } = require('mongoose');
+const { Chat, Material } = require('../models');
+const { courseAccess } = require('../helpers/access');
 const { askTea } = require('../services/geminiService');
 
 class ChatController {
@@ -20,16 +22,12 @@ class ChatController {
         throw error;
       }
 
-      const course = await Course.findByPk(courseId);
-      if (!course) throw { name: 'NotFound' };
-      const enrollment = await Enrollment.findOne({
-        where: { StudentId: req.user.id, CourseId: course.id }
-      });
-      if (!enrollment) throw { name: 'Forbidden' };
+      const course = await courseAccess(courseId, req.user);
 
       let material = null;
-      if (materialId !== null && materialId !== undefined) {
-        material = await Material.findOne({ where: { id: materialId, CourseId: course.id } });
+      if (materialId !== null && materialId !== undefined && materialId !== '') {
+        if (!isValidObjectId(materialId)) throw { name: 'NotFound' };
+        material = await Material.findOne({ _id: materialId, courseId: course._id });
         if (!material) throw { name: 'NotFound' };
       }
 
@@ -37,9 +35,9 @@ class ChatController {
       const chat = await Chat.create({
         question: question.trim(),
         answer,
-        UserId: req.user.id,
-        CourseId: course.id,
-        MaterialId: material?.id || null
+        userId: req.user.id,
+        courseId: course._id,
+        materialId: material?._id || null
       });
 
       res.status(200).json({
@@ -47,8 +45,8 @@ class ChatController {
           id: chat.id,
           question: chat.question,
           answer: chat.answer,
-          courseId: chat.CourseId,
-          materialId: chat.MaterialId,
+          courseId: chat.courseId,
+          materialId: chat.materialId,
           createdAt: chat.createdAt
         }
       });
@@ -60,15 +58,27 @@ class ChatController {
   static async getChats(req, res, next) {
     try {
       if (req.user.role !== 'Student') throw { name: 'Forbidden' };
-      const chats = await Chat.findAll({
-        where: { UserId: req.user.id },
-        include: [
-          { model: Course, attributes: ['id', 'name'] },
-          { model: Material, attributes: ['id', 'title'], required: false }
-        ],
-        order: [['createdAt', 'DESC']]
-      });
-      res.status(200).json(chats);
+      const chats = await Chat.find({ userId: req.user.id })
+        .sort({ createdAt: -1 })
+        .populate('courseId', 'name')
+        .populate('materialId', 'title');
+      // The client reads chat.Course.name and chat.Material.title.
+      res.status(200).json(chats.map((chat) => {
+        const course = chat.courseId;
+        const material = chat.materialId;
+        return {
+          id: chat.id,
+          question: chat.question,
+          answer: chat.answer,
+          userId: chat.userId,
+          courseId: course?._id ?? course,
+          materialId: material?._id ?? material,
+          createdAt: chat.createdAt,
+          updatedAt: chat.updatedAt,
+          Course: course?.name !== undefined ? { id: course.id, name: course.name } : null,
+          Material: material?.title !== undefined ? { id: material.id, title: material.title } : null
+        };
+      }));
     } catch (error) {
       next(error);
     }

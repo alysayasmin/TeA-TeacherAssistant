@@ -1,1 +1,31 @@
-'use strict';const{Enrollment,Material,Quiz,QuizAttempt}=require('../models');const{courseAccess}=require('../helpers/access');const{fn,col}=require('sequelize');class AnalyticsController{static async get(req,res,next){try{const c=await courseAccess(req.params.courseId,req.user,{owner:true});const[totalStudents,totalMaterials,totalQuizzes,attempt]=await Promise.all([Enrollment.count({where:{CourseId:c.id}}),Material.count({where:{CourseId:c.id}}),Quiz.count({where:{CourseId:c.id}}),QuizAttempt.findOne({attributes:[[fn('COUNT',col('QuizAttempt.id')),'count'],[fn('AVG',col('score')),'average']],include:[{model:Quiz,attributes:[],where:{CourseId:c.id}}],raw:true})]);res.json({totalStudents,totalMaterials,totalQuizzes,averageQuizScore:Number(attempt.average)||0,completedAttempts:Number(attempt.count)||0});}catch(e){next(e)}}}module.exports=AnalyticsController;
+'use strict';
+
+const { Enrollment, Material, Quiz, QuizAttempt } = require('../models');
+const { courseAccess } = require('../helpers/access');
+
+class AnalyticsController {
+  static async get(req, res, next) {
+    try {
+      const course = await courseAccess(req.params.courseId, req.user, { owner: true });
+      const courseId = course._id;
+      const [totalStudents, totalMaterials, totalQuizzes, [attempts]] = await Promise.all([
+        Enrollment.countDocuments({ courseId }),
+        Material.countDocuments({ courseId }),
+        Quiz.countDocuments({ courseId, isCurrent: true }),
+        QuizAttempt.aggregate([
+          { $match: { courseId } },
+          { $group: { _id: null, count: { $sum: 1 }, average: { $avg: '$score' } } }
+        ])
+      ]);
+      res.json({
+        totalStudents,
+        totalMaterials,
+        totalQuizzes,
+        averageQuizScore: Number(attempts?.average) || 0,
+        completedAttempts: Number(attempts?.count) || 0
+      });
+    } catch (e) { next(e); }
+  }
+}
+
+module.exports = AnalyticsController;

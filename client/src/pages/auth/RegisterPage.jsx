@@ -9,6 +9,7 @@ import {
 import LoginShell from "./LoginShell";
 import { ErrorBox } from "../../components/UI";
 import GoogleAuthButton from "../../components/GoogleAuthButton";
+import PasswordInput from "../../components/PasswordInput";
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -41,14 +42,14 @@ export default function RegisterPage() {
 
   return (
     <LoginShell
-      heading="Create your account"
-      subheading="Join TeA and start your learning journey."
+      heading="Buat akun siswa"
+      subheading="Gabung dengan TeA dan mulai perjalanan belajarmu."
     >
       <form className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (form.password !== form.confirmPassword) {
-            setValidationError("Passwords do not match.");
+            setValidationError("Konfirmasi password tidak sama.");
             return;
           }
           setValidationError("");
@@ -60,20 +61,22 @@ export default function RegisterPage() {
         }}
       >
         <ErrorBox message={validationError || error} />
-        <label className="grid gap-2 text-sm font-medium">
-          Full Name
+        <label>
+          Nama lengkap
           <input
             value={form.name}
-            className="min-h-12 w-full rounded-2xl border border-tea-border px-4"
+            placeholder="Nama sesuai data sekolah"
+            autoComplete="name"
             onChange={(event) => setForm({ ...form, name: event.target.value })}
             required
           />
         </label>
-        <label className="grid gap-2 text-sm font-medium">
-          Email Address
+        <label>
+          Email
           <input
             type="email"
-            className="min-h-12 w-full rounded-2xl border border-tea-border px-4"
+            placeholder="nama@sekolah.com"
+            autoComplete="email"
             value={form.email}
             onChange={(event) =>
               setForm({ ...form, email: event.target.value })
@@ -81,12 +84,12 @@ export default function RegisterPage() {
             required
           />
         </label>
-        <label className="grid gap-2 text-sm font-medium">
+        <label>
           Password
-          <input
-            type="password"
-            className="min-h-12 w-full rounded-2xl border border-tea-border px-4"
+          <PasswordInput
             minLength="6"
+            placeholder="Minimal 6 karakter"
+            autoComplete="new-password"
             value={form.password}
             onChange={(event) =>
               setForm({ ...form, password: event.target.value })
@@ -94,12 +97,12 @@ export default function RegisterPage() {
             required
           />
         </label>
-        <label className="grid gap-2 text-sm font-medium">
-          Confirm Password
-          <input
-            type="password"
-            className="min-h-12 w-full rounded-2xl border border-tea-border px-4"
+        <label>
+          Konfirmasi password
+          <PasswordInput
             minLength="6"
+            placeholder="Ulangi password"
+            autoComplete="new-password"
             value={form.confirmPassword}
             onChange={(event) => {
               setValidationError("");
@@ -109,7 +112,7 @@ export default function RegisterPage() {
           />
         </label>
         <button className="btn primary full" disabled={loading}>
-          {loading ? "Creating Account..." : "Create Account"}
+          {loading ? "Membuat akun..." : "Daftar"}
         </button>
         <div className="divider">
           <span>atau</span>
@@ -120,7 +123,7 @@ export default function RegisterPage() {
           onCredential={googleRegister}
         />
         <p className="auth-link">
-          Already have an account? <Link to="/login">Log in</Link>
+          Sudah punya akun? <Link to="/login">Masuk</Link>
         </p>
       </form>
     </LoginShell>

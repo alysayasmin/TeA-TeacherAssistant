@@ -1,7 +1,7 @@
 'use strict';
 
-const { sequelize, User, Profile } = require('../models');
-const { comparePassword } = require('../helpers/bcrypt');
+const { User } = require('../models');
+const { comparePassword, hashValidPassword } = require('../helpers/bcrypt');
 const { signToken } = require('../helpers/jwt');
 
 const userResponse = (user) => ({
@@ -9,8 +9,20 @@ const userResponse = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
-  imageUrl: user.imageUrl
-  ,profile: user.Profile || undefined
+  imageUrl: user.imageUrl,
+  profile: user.profile ? user.profile.toJSON() : undefined
+});
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+const createGoogleUser = (payload, role) => User.create({
+  name: payload.name,
+  email: payload.email,
+  role: role === 'teacher' ? 'Teacher' : 'Student',
+  googleId: payload.sub,
+  imageUrl: payload.picture,
+  authProvider: 'google',
+  profile: { fullName: payload.name, profilePicture: payload.picture }
 });
 
 class UserController {
@@ -28,10 +40,13 @@ class UserController {
 
       if (!fullName || !email || !['teacher', 'student'].includes(requestedRole)) { const error = new Error('fullName, email, and a valid role are required'); error.status = 400; throw error; }
       const role = requestedRole === 'teacher' ? 'Teacher' : 'Student';
-      const user = await sequelize.transaction(async transaction => {
-        const created = await User.create({ name: fullName, email, password, role, authProvider: 'local' }, { transaction });
-        await Profile.create({ fullName, UserId: created.id }, { transaction });
-        return created;
+      const user = await User.create({
+        name: fullName,
+        email,
+        passwordHash: await hashValidPassword(password),
+        role,
+        authProvider: 'local',
+        profile: { fullName }
       });
 
       return res.status(201).json({
@@ -48,7 +63,7 @@ class UserController {
   static async googleRegister(req, res, next) {
     try {
       const payload = await UserController.verifyGoogleCredential(req.body.credential);
-      const existing = await User.findOne({ where: { email: payload.email } });
+      const existing = await User.exists({ email: normalizeEmail(payload.email) });
       if (existing) {
         const error = new Error('Email sudah terdaftar. Silakan masuk ke akun Anda');
         error.status = 409;
@@ -56,7 +71,7 @@ class UserController {
       }
       const requestedRole = String(req.body.role || 'student').toLowerCase();
       if (!['teacher','student'].includes(requestedRole)) { const error=new Error('Role must be teacher or student');error.status=400;throw error; }
-      await sequelize.transaction(async transaction=>{const user=await User.create({name:payload.name,email:payload.email,password:null,role:requestedRole==='teacher'?'Teacher':'Student',googleId:payload.sub,imageUrl:payload.picture,authProvider:'google'},{transaction});await Profile.create({fullName:payload.name,profilePicture:payload.picture,UserId:user.id},{transaction});});
+      await createGoogleUser(payload, requestedRole);
       return res.status(201).json({
         message: 'Akun berhasil dibuat. Silakan masuk'
       });
@@ -75,9 +90,9 @@ class UserController {
         throw error;
       }
 
-      const user = await User.findOne({ where: { email } });
-      const passwordIsValid = user?.password
-        ? await comparePassword(password, user.password)
+      const user = await User.findOne({ email: normalizeEmail(email) }).select('+passwordHash');
+      const passwordIsValid = user?.passwordHash
+        ? await comparePassword(String(password), user.passwordHash)
         : false;
 
       if (!user || !passwordIsValid) {
@@ -100,11 +115,11 @@ class UserController {
   static async googleLogin(req, res, next) {
     try {
       const payload = await UserController.verifyGoogleCredential(req.body.credential);
-      let user = await User.findOne({ where: { email: payload.email } });
+      let user = await User.findOne({ email: normalizeEmail(payload.email) }).select('+googleId');
       if (!user) {
         const requestedRole=String(req.body.role||'student').toLowerCase();
         if(!['teacher','student'].includes(requestedRole)){const error=new Error('Role must be teacher or student');error.status=400;throw error;}
-        user=await sequelize.transaction(async transaction=>{const created=await User.create({name:payload.name,email:payload.email,password:null,role:requestedRole==='teacher'?'Teacher':'Student',googleId:payload.sub,imageUrl:payload.picture,authProvider:'google'},{transaction});await Profile.create({fullName:payload.name,profilePicture:payload.picture,UserId:created.id},{transaction});return created;});
+        user = await createGoogleUser(payload, requestedRole);
       }
       if (user.role === 'Admin') {
         const error = new Error('Admin hanya dapat masuk menggunakan email dan password');
@@ -114,7 +129,10 @@ class UserController {
       if (user.googleId && user.googleId !== payload.sub) {
         throw { name: 'Unauthorized', isGoogleAuth: true };
       }
-      if (!user.googleId) await user.update({ googleId: payload.sub });
+      if (!user.googleId) {
+        user.googleId = payload.sub;
+        await user.save();
+      }
       return res.status(200).json({
         access_token: signToken({ id: user.id, role: user.role }),
         user: userResponse(user)
@@ -126,10 +144,7 @@ class UserController {
 
   static async profile(req, res, next) {
     try {
-      const user = await User.findByPk(req.user.id, {
-        attributes: ['id', 'name', 'email', 'role', 'imageUrl'],
-        include: [{ model: Profile, as: 'Profile', required: false }]
-      });
+      const user = await User.findById(req.user.id);
 
       if (!user) {
         throw { name: 'Unauthorized' };

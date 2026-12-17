@@ -21,6 +21,6 @@ export default function ChatHistory() {
       <div className="history-meta"><span>{chat.Course?.name || 'Kelas'}</span>{chat.Material && <span>• {chat.Material.title}</span>}<time>{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(chat.createdAt))}</time></div>
       <h3>Kamu bertanya</h3><p>{chat.question}</p>
       <div className="history-answer"><b><TeaLogo className="mini-tea" size={26} /> Jawaban TeA</b><MarkdownContent>{chat.answer}</MarkdownContent><SpeechButton text={chat.answer} /></div>
-    </article>)}</div> : <Empty title="Belum ada riwayat" text="Mulai bertanya kepada TeA untuk menyimpan percakapanmu." />}
+    </article>)}</div> : <Empty art="notes" title="Belum ada riwayat" text="Mulai bertanya kepada TeA untuk menyimpan percakapanmu." />}
   </>
 }

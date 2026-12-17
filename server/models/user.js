@@ -1,83 +1,26 @@
 'use strict';
-const {
-  Model
-} = require('sequelize');
-const { hashPassword } = require('../helpers/bcrypt');
-module.exports = (sequelize, DataTypes) => {
-  class User extends Model {
-    static associate(models) {
-      User.hasOne(models.Profile, { foreignKey: 'UserId', as: 'Profile' });
-      User.hasMany(models.Course, { foreignKey: 'TeacherId' });
-      User.hasMany(models.Enrollment, { foreignKey: 'StudentId' });
-      User.hasMany(models.Chat, { foreignKey: 'UserId' });
-      User.hasMany(models.QuizAttempt, { foreignKey: 'StudentId' });
-      User.belongsToMany(models.Course, {
-        through: models.Enrollment,
-        foreignKey: 'StudentId',
-        otherKey: 'CourseId',
-        as: 'EnrolledCourses'
-      });
-    }
-  }
-  User.init({
-    name: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notNull: { msg: 'Nama wajib diisi' },
-        notEmpty: { msg: 'Nama wajib diisi' }
-      }
-    },
-    email: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      unique: true,
-      validate: {
-        notNull: { msg: 'Email wajib diisi' },
-        notEmpty: { msg: 'Email wajib diisi' },
-        isEmail: { msg: 'Format email tidak valid' }
-      }
-    },
-    password: {
-      type: DataTypes.STRING,
-      allowNull: true,
-      validate: {
-        len: { args: [6, 255], msg: 'Password minimal 6 karakter' }
-      }
-    },
-    role: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notNull: { msg: 'Role harus Admin, Teacher, atau Student' },
-        notEmpty: { msg: 'Role harus Admin, Teacher, atau Student' },
-        isIn: { args: [['Admin', 'Teacher', 'Student']], msg: 'Role harus Admin, Teacher, atau Student' }
-      }
-    },
-    googleId: {
-      type: DataTypes.STRING,
-      allowNull: true
-    },
-    imageUrl: {
-      type: DataTypes.STRING,
-      allowNull: true
-    },
-    authProvider: { type: DataTypes.STRING, allowNull: false, defaultValue: 'local', validate: { isIn: [['local', 'google']] } }
-  }, {
-    sequelize,
-    modelName: 'User',
-    hooks: {
-      async beforeCreate(user) {
-        if (user.password !== null && user.password !== undefined) {
-          user.password = await hashPassword(user.password);
-        }
-      },
-      async beforeUpdate(user) {
-        if (user.changed('password') && user.password !== null && user.password !== undefined) {
-          user.password = await hashPassword(user.password);
-        }
-      }
-    }
-  });
-  return User;
-};
+
+const { isHttpsUrl, model, mongoose, schemaOptions } = require('./shared');
+
+const profileSchema = new mongoose.Schema({
+  fullName: { type: String, required: true, trim: true, minlength: 1, maxlength: 120 },
+  profilePicture: { type: String, validate: { validator: isHttpsUrl, message: 'profilePicture must be an HTTPS URL' } },
+  imagePublicId: { type: String, trim: true, maxlength: 255 }
+}, { _id: false, strict: 'throw' });
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: [true, 'Nama wajib diisi'], trim: true, minlength: 1, maxlength: 120 },
+  email: { type: String, required: [true, 'Email wajib diisi'], trim: true, lowercase: true, maxlength: 254, match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Format email tidak valid'] },
+  passwordHash: { type: String, select: false, required() { return this.authProvider === 'local'; } },
+  role: { type: String, required: true, enum: { values: ['Admin', 'Teacher', 'Student'], message: 'Role harus Admin, Teacher, atau Student' }, default: 'Student' },
+  googleId: { type: String, trim: true, select: false },
+  imageUrl: { type: String, validate: { validator: isHttpsUrl, message: 'imageUrl must be an HTTPS URL' } },
+  authProvider: { type: String, required: true, enum: ['local', 'google'], default: 'local' },
+  profile: { type: profileSchema, required: true }
+}, { ...schemaOptions, collection: 'users' });
+
+userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
+userSchema.index({ role: 1, createdAt: -1 });
+
+module.exports = model('MongoUser', userSchema);
